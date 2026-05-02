@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Finansal Ekosistem - Tek platformda para yönetimi, yatırım, eğitim ve gelir">
+    <meta name="theme-color" content="#0a0f2c">
+    <title>FinTech | Finansal Ekosistem Platformu</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background: linear-gradient(135deg, #0a0f2c 0%, #0f1338 100%); min-height: 100vh; }
+        .text-gold { color: #f5b042; }
+        .border-gold { border-color: #f5b042; }
+        .bg-gold { background-color: #f5b042; }
+        .bg-gold-light { background: rgba(245, 176, 66, 0.1); }
+        .btn-gold { background: linear-gradient(135deg, #f5b042 0%, #e09d2c 100%); transition: all 0.3s; color: #0a0f2c; font-weight: 600; }
+        .btn-gold:hover { transform: scale(1.02); opacity: 0.95; }
+        .card { background: rgba(18, 23, 63, 0.95); backdrop-filter: blur(0px); border-radius: 1.5rem; transition: all 0.3s; border: 1px solid #1e2556; }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 20px 25px -12px rgba(0,0,0,0.4); border-color: #f5b04230; }
+        .sidebar-link { transition: all 0.2s; cursor: pointer; border-radius: 0.75rem; padding: 0.6rem 1rem; }
+        .sidebar-link:hover { background: rgba(245, 176, 66, 0.15); transform: translateX(4px); color: #f5b042; }
+        .active-page { background: linear-gradient(135deg, #f5b042 0%, #e09d2c 100%); color: #0a0f2c; }
+        .active-page i, .active-page span { color: #0a0f2c; }
+        .premium-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; z-index: 10; border-radius: 1.5rem; flex-direction: column; text-align: center; padding: 2rem; }
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .modal-content { background: #12173f; border-radius: 1.5rem; width: 90%; max-width: 500px; padding: 2rem; border: 1px solid #f5b042; }
+        input, select { background: #0f1338; border: 1px solid #1e2556; color: white; border-radius: 0.75rem; padding: 0.75rem; width: 100%; }
+        input:focus, select:focus { outline: none; border-color: #f5b042; }
+        .animate-fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .toast { position: fixed; bottom: 20px; right: 20px; background: #f5b042; color: #0a0f2c; padding: 12px 24px; border-radius: 12px; z-index: 1000; animation: fadeIn 0.3s ease; }
+    </style>
+</head>
+<body class="antialiased">
+    <div id="root"></div>
+
+    <script>
+        // ---------- GLOBAL STATE ----------
+        let currentUser = null;
+        let currentPage = 'dashboard';
+        
+        // ---------- MOCK AUTH ----------
+        const ADMIN_EMAIL = 'orhan@fintech.com';
+        const ADMIN_PASSWORD = 'FinTech2025!';
+        let users = [
+            { id: 1, email: ADMIN_EMAIL, password: ADMIN_PASSWORD, name: 'Orhan BOYRAZ', tier: 'premium', role: 'admin', paid: true },
+            { id: 2, email: 'demo@fintech.com', password: 'demo123', name: 'Demo Kullanıcı', tier: 'basic', role: 'user', paid: false }
+        ];
+        
+        // ---------- MOCK FINANCIAL DATA ----------
+        let investments = [
+            { id: 1, name: 'Nakit', symbol: 'TRY', value: 350000, change: 0, type: 'cash' },
+            { id: 2, name: 'Emlak', symbol: 'PROP', value: 2850000, change: 18.5, type: 'realestate' },
+            { id: 3, name: 'Altın', symbol: 'XAU', value: 525000, change: 22.3, type: 'gold' },
+            { id: 4, name: 'BIST Hisse', symbol: 'XU100', value: 425000, change: 12.3, type: 'stock' },
+            { id: 5, name: 'ABD Borsası', symbol: 'SP500', value: 650000, change: 15.8, type: 'usstock' }
+        ];
+        
+        let marketplaceProducts = [
+            { id: 1, name: 'FIRE Masterclass', price: 299, type: 'course', image: '🎓', author: 'Orhan BOYRAZ', whatsappLink: 'https://wa.me/905418660202?text=FIRE%20Masterclass%20satın%20almak%20istiyorum.' },
+            { id: 2, name: 'Pasif Gelir Kitabı', price: 49, type: 'ebook', image: '📘', author: 'Orhan BOYRAZ', whatsappLink: 'https://wa.me/905418660202?text=Pasif%20Gelir%20Kitabını%20satın%20almak%20istiyorum.' },
+            { id: 3, name: 'Yatırım 101', price: 199, type: 'course', image: '📈', author: 'FinTech', whatsappLink: 'https://wa.me/905418660202?text=Yatırım%20101%20kursuna%20kaydolmak%20istiyorum.' }
+        ];
+        
+        let skillCourses = [
+            { id: 1, name: 'Dijital Pazarlama Sertifikası', price: 1499, duration: '8 hafta', level: 'Başlangıç', image: '📢', whatsappLink: 'https://wa.me/905418660202?text=Dijital%20Pazarlama%20kursuna%20kaydolmak%20istiyorum.' },
+            { id: 2, name: 'Finansal Okuryazarlık', price: 999, duration: '4 hafta', level: 'Başlangıç', image: '📊', whatsappLink: 'https://wa.me/905418660202?text=Finansal%20Okuryazarlık%20kursuna%20kaydolmak%20istiyorum.' }
+        ];
+        
+        let consultingServices = [
+            { name: 'CFO Danışmanlık', price: '1.499₺/saat', icon: 'fa-chart-line', desc: 'Kurumsal finans yönetimi', whatsapp: 'CFO danışmanlık almak istiyorum.' },
+            { name: 'Liderlik Danışmanlığı', price: '1.299₺/saat', icon: 'fa-crown', desc: 'Yönetici koçluğu', whatsapp: 'Liderlik danışmanlığı almak istiyorum.' },
+            { name: 'FIRE Danışmanlık', price: '1.999₺', icon: 'fa-fire', desc: 'Finansal bağımsızlık yol haritası', whatsapp: 'FIRE danışmanlığı almak istiyorum.' }
+        ];
+        
+        let pricingPlans = [
+            { name: 'Basic', price: 0, features: ['Yönetim Paneli', 'Temel Takip', '1 Yatırım'], whatsapp: 'Basic plan' },
+            { name: 'Pro', price: 299, features: ['Sınırsız Yatırım', 'AI Analiz', 'Chatbot'], whatsapp: 'Pro plan', popular: true },
+            { name: 'Premium', price: 899, features: ['Birebir Danışmanlık', 'Özel FIRE Planı', 'Öncelikli Destek'], whatsapp: 'Premium plan' }
+        ];
+        
+        let financeData = { monthlyIncome: 85000, monthlyExpense: 45000, assets: 4525000, liabilities: 850000, passiveIncome: 12500, inflationRate: 45 };
+        
+        // ---------- HELPER FUNCTIONS ----------
+        function formatMoney(amount) { return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', minimumFractionDigits: 0 }).format(amount); }
+        function calculateNetWorth() { return investments.reduce((s, i) => s + i.value, 0) + (financeData.monthlyIncome - financeData.monthlyExpense); }
+        function showToast(msg) { let t = document.createElement('div'); t.className = 'toast'; t.innerHTML = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3000); }
+        
+        // Auth
+        function handleLogin(email, pwd) { let u = users.find(u => u.email === email && u.password === pwd); if(u) { currentUser = u; localStorage.setItem('fintech_user', JSON.stringify(u)); renderApp(); return true; } return false; }
+        function handleLogout() { currentUser = null; localStorage.removeItem('fintech_user'); renderApp(); }
+        function isPremium() { return currentUser?.paid === true || currentUser?.tier === 'premium' || currentUser?.role === 'admin'; }
+        function purchasePremium() { window.open('https://wa.me/905418660202?text=Premium%20panel%20satın%20almak%20istiyorum.', '_blank'); }
+        function renderPremiumOverlay(msg) { return `<div class="premium-overlay"><i class="fas fa-crown text-gold text-5xl mb-4"></i><h3 class="text-gold text-xl font-bold mb-2">Premium İçerik</h3><p class="text-gray-300 mb-4">${msg}</p><button onclick="purchasePremium()" class="btn-gold px-6 py-3 rounded-lg"><i class="fab fa-whatsapp mr-2"></i>WhatsApp ile Satın Al</button></div>`; }
+        
+        // Offline AI
+        function getAIResponse(msg) {
+            let q = msg.toLowerCase();
+            if (q.includes('fire')) return "🔥 FIRE hedefiniz için pasif gelirinizi artırmalı ve giderlerinizi azaltmalısınız. 25 kat kuralını kullanarak hedef portföyünüzü hesaplayabilirsiniz.";
+            if (q.includes('yatırım')) return "📈 Yatırımda çeşitlendirme önemlidir. Portföyünüzde hisse, altın, gayrimenkul ve nakit dengesi kurmalısınız.";
+            return "🤖 Finansal asistan olarak yatırım, FIRE, borç yönetimi ve tasarruf konularında size yardımcı olabilirim. Lütfen bu konularda soru sorun.";
+        }
+        
+        // ---------- MODAL & ADMIN ----------
+        function openAddInvestmentModal() { let m = document.createElement('div'); m.className = 'modal-overlay'; m.innerHTML = `<div class="modal-content"><h2 class="text-2xl font-bold text-gold mb-4">➕ Yatırım Ekle</h2><input type="text" id="invName" placeholder="Ad" class="mb-3"><input type="number" id="invValue" placeholder="Değer (₺)" class="mb-3"><input type="number" id="invChange" placeholder="Değişim %" class="mb-4"><div class="flex gap-3"><button onclick="this.closest('.modal-overlay').remove()" class="flex-1 py-2 border rounded-lg text-gray-400">İptal</button><button id="confirmAdd" class="flex-1 btn-gold py-2 rounded-lg">Ekle</button></div></div>`; document.body.appendChild(m); document.getElementById('confirmAdd').onclick = () => { let name = document.getElementById('invName').value, val = parseFloat(document.getElementById('invValue').value), chg = parseFloat(document.getElementById('invChange').value); if(name && val) { investments.push({ id: Date.now(), name, symbol: name.slice(0,3).toUpperCase(), value: val, change: chg }); showToast('✅ Yatırım eklendi'); renderApp(); m.remove(); } else alert('Tüm alanları doldurun!'); }; }
+        function deleteInvestment(id) { investments = investments.filter(i => i.id !== id); showToast('🗑️ Yatırım silindi'); renderApp(); }
+        
+        // ---------- RENDER ----------
+        function renderAuth() { return `<div class="min-h-screen flex items-center justify-center p-4"><div class="max-w-md w-full animate-fade-in"><div class="text-center mb-8"><div class="bg-gold w-20 h-20 rounded-2xl flex items-center justify-center mx-auto"><i class="fas fa-chart-line text-3xl text-white"></i></div><h1 class="text-4xl font-bold text-white mt-4">FinTech</h1><p class="text-gray-400">Finansal Ekosistem Platformu</p><p class="text-gold text-sm mt-2">Kurucu: Orhan BOYRAZ</p></div><div class="bg-[#12173f] rounded-2xl p-8"><form id="loginForm"><input type="email" id="loginEmail" placeholder="E-posta" class="mb-3" value="orhan@fintech.com"><input type="password" id="loginPassword" placeholder="Şifre" class="mb-4" value="FinTech2025!"><button type="submit" class="w-full btn-gold py-3 rounded-xl">Giriş Yap →</button></form><p class="text-center text-gray-500 text-sm mt-6">Demo: orhan@fintech.com / FinTech2025!</p><div class="mt-4 text-center"><button onclick="purchasePremium()" class="text-gold text-sm border border-gold/50 px-4 py-2 rounded-lg"><i class="fab fa-whatsapp mr-2"></i>Premium Satın Al</button></div></div></div></div>`; }
+        
+        function renderSidebar() { return `<aside class="fixed left-0 top-0 h-full w-72 bg-[#0a0f2c] shadow-2xl z-20 overflow-y-auto border-r border-[#1e2556] p-6"><div class="flex items-center gap-3 mb-8"><div class="bg-gold w-10 h-10 rounded-xl flex items-center justify-center"><i class="fas fa-chart-line text-white"></i></div><h1 class="text-2xl font-bold text-gold">FinTech</h1></div><nav class="space-y-1">${[{ id: 'dashboard', icon: 'fa-chart-pie', label: 'Yönetim Paneli' },{ id: 'investments', icon: 'fa-chart-line', label: 'Yatırımlar' },{ id: 'fire', icon: 'fa-fire', label: 'FIRE Planlayıcı' },{ id: 'education', icon: 'fa-graduation-cap', label: 'Eğitim' },{ id: 'skillcourses', icon: 'fa-laptop-code', label: 'Beceri Kursları' },{ id: 'marketplace', icon: 'fa-store', label: 'Dijital Market' },{ id: 'advisory', icon: 'fa-users', label: 'Danışmanlık' },{ id: 'pricing', icon: 'fa-tag', label: 'Ücretlendirme' }].map(item => `<div onclick="navigateTo('${item.id}')" class="sidebar-link flex items-center gap-3 px-4 py-3 ${currentPage === item.id ? 'active-page' : 'text-gray-400'}"><i class="fas ${item.icon} w-5"></i><span>${item.label}</span></div>`).join('')}</nav><div class="absolute bottom-0 left-0 right-0 p-6 border-t border-[#1e2556]"><div class="flex items-center gap-3 mb-4"><div class="w-10 h-10 rounded-full bg-gold flex items-center justify-center"><span class="font-bold text-[#0a0f2c]">${currentUser?.name?.[0]}</span></div><div><p class="font-medium text-white">${currentUser?.name}</p><p class="text-xs text-gold">${currentUser?.paid ? 'Premium Üye' : (currentUser?.role === 'admin' ? 'Kurucu' : 'Basic Üye')}</p></div></div>${!isPremium() && currentUser?.role !== 'admin' ? `<button onclick="purchasePremium()" class="w-full mb-2 btn-gold py-2 text-sm rounded-lg"><i class="fab fa-whatsapp mr-1"></i>Premium'a Yükselt</button>` : ''}<button onclick="handleLogout()" class="w-full px-4 py-2 text-sm text-red-400 border border-red-400/30 rounded-xl hover:bg-red-400/10">Çıkış Yap</button></div></aside>`; }
+        
+        function renderDashboard() { let netWorth = calculateNetWorth(); let health = Math.min(100, Math.floor((financeData.monthlyIncome - financeData.monthlyExpense)/financeData.monthlyIncome*100 + 20)); setTimeout(() => { let ctx = document.getElementById('trendChart')?.getContext('2d'); if(ctx) new Chart(ctx, { type: 'line', data: { labels: ['Oca', 'Şub', 'Mar', 'Nis', 'May'], datasets: [{ label: 'Portföy (₺)', data: [2850000, 2980000, 3120000, 3250000, netWorth], borderColor: '#f5b042', fill: true }] } }); }, 100); let content = `<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8"><div class="card p-6"><p class="text-gray-500">Net Varlık</p><h2 class="text-3xl font-bold text-gold">${formatMoney(netWorth)}</h2></div><div class="card p-6"><p class="text-gray-500">Finansal Sağlık</p><h2 class="text-4xl font-bold text-gold">${health}</h2><p class="text-emerald-500">İyi</p></div><div class="card p-6"><p class="text-gray-500">Yapay Zeka Analizi</p><p class="text-gold text-sm">📊 Portföyünüz dengeli, düzenli yatırıma devam edin.</p></div></div><div class="grid grid-cols-1 lg:grid-cols-2 gap-6"><div class="card p-6"><h3 class="font-semibold text-gold text-lg mb-4">Portföy Performansı</h3><canvas id="trendChart" height="200"></canvas></div><div class="card p-6"><h3 class="font-semibold text-gold text-lg mb-4">Yönetim İşlemleri</h3><button onclick="openAddInvestmentModal()" class="w-full p-3 bg-gold/20 rounded-xl text-gold">+ Yatırım Ekle</button></div></div>`; if (!isPremium()) content = `<div class="relative">${content}${renderPremiumOverlay('Premium içeriklere erişmek için lütfen satın alın.')}</div>`; return content; }
+        
+        function renderInvestments() { let total = investments.reduce((s,i)=>s+i.value,0); setTimeout(() => { let ctx = document.getElementById('invChart')?.getContext('2d'); if(ctx) new Chart(ctx, { type: 'pie', data: { labels: investments.map(i=>i.name), datasets: [{ data: investments.map(i=>i.value), backgroundColor: ['#f5b042','#e09d2c','#d48a1f'] }] } }); }, 100); let content = `<div class="card p-6"><div class="flex justify-between"><h2 class="text-2xl font-bold text-gold">Toplam: ${formatMoney(total)}</h2><button onclick="openAddInvestmentModal()" class="btn-gold px-4 py-2 rounded-lg">+ Ekle</button></div></div><div class="grid lg:grid-cols-2 gap-6 mt-6"><div class="card p-6"><h3 class="font-semibold text-gold text-lg mb-4">Varlıklar</h3>${investments.map(i => `<div class="flex justify-between py-3 border-b"><span>${i.name}</span><span class="text-gold">${formatMoney(i.value)}</span><button onclick="deleteInvestment(${i.id})" class="text-red-400"><i class="fas fa-trash"></i></button></div>`).join('')}</div><div class="card p-6"><h3 class="font-semibold text-gold text-lg mb-4">Dağılım</h3><canvas id="invChart" height="200"></canvas></div></div>`; if (!isPremium()) content = `<div class="relative">${content}${renderPremiumOverlay('Premium içeriklere erişmek için satın alın.')}</div>`; return content; }
+        
+        function renderFire() { let netExpense = Math.max(0, financeData.monthlyExpense - financeData.passiveIncome); let target = netExpense * 12 * 25; let progress = (calculateNetWorth() / target * 100).toFixed(1); let content = `<div class="grid md:grid-cols-2 gap-6"><div class="card p-6"><p class="text-gray-500">FIRE Hedefi (25x)</p><h2 class="text-2xl font-bold text-gold">${formatMoney(target)}</h2><div class="h-2 bg-[#1e2556] rounded-full mt-3"><div class="bg-gold h-2 rounded-full" style="width: ${Math.min(progress,100)}%"></div></div><p class="mt-2 text-gold">%${progress} tamamlandı</p></div><div class="card p-6"><p class="text-gray-500">Aylık Net Gider</p><h2 class="text-2xl font-bold text-white">${formatMoney(netExpense)}</h2><p class="text-emerald-500 text-sm">Pasif gelir giderden düşüldü</p></div></div>`; if (!isPremium()) content = `<div class="relative">${content}${renderPremiumOverlay('Premium FIRE planlayıcıya erişmek için satın alın.')}</div>`; return content; }
+        
+        function renderEducation() { return `<div class="card p-6 text-center"><i class="fas fa-graduation-cap text-5xl text-gold mb-4"></i><h2 class="text-2xl font-bold text-gold mb-2">Finansal Okuryazarlık</h2><p class="text-gray-400">Yakında: Bütçe yönetimi, yatırım temelleri, borç yönetimi modülleri</p><div class="mt-6 p-4 bg-gold-light rounded-xl"><h3 class="text-gold font-bold">FIRE Planlama Aracı</h3><p class="text-gray-300 text-sm">Hedeflerinizi belirleyin, pasif gelirinizi hesaplayın</p></div></div>`; }
+        
+        function renderSkillCourses() { return `<div class="grid md:grid-cols-2 gap-6">${skillCourses.map(c => `<div class="card p-6 text-center"><div class="text-5xl mb-3">${c.image}</div><h3 class="font-bold text-gold text-lg">${c.name}</h3><p class="text-gray-400 text-sm">${c.duration} • ${c.level}</p><p class="text-2xl font-bold text-gold mt-2">${formatMoney(c.price)}</p><a href="${c.whatsappLink}" target="_blank" class="mt-4 w-full btn-gold py-2 rounded-lg inline-block"><i class="fab fa-whatsapp mr-2"></i>WhatsApp ile Kaydol</a></div>`).join('')}</div>`; }
+        function renderMarketplace() { return `<div class="grid md:grid-cols-3 gap-6">${marketplaceProducts.map(p => `<div class="card p-6 text-center"><div class="text-5xl mb-3">${p.image}</div><h3 class="font-bold text-gold text-lg">${p.name}</h3><p class="text-gray-400 text-sm">${p.author}</p><p class="text-2xl font-bold text-gold mt-2">${formatMoney(p.price)}</p><a href="${p.whatsappLink}" target="_blank" class="mt-4 w-full btn-gold py-2 rounded-lg inline-block"><i class="fab fa-whatsapp mr-2"></i>Satın Al</a></div>`).join('')}</div>`; }
+        function renderAdvisory() { return `<div class="grid md:grid-cols-3 gap-6">${consultingServices.map(s => `<a href="https://wa.me/905418660202?text=${encodeURIComponent(s.whatsapp)}" target="_blank" class="card p-6 text-center hover:scale-105 transition"><i class="fas ${s.icon} text-4xl text-gold mb-3"></i><h3 class="font-bold text-white">${s.name}</h3><p class="text-gold text-sm">${s.price}</p><p class="text-gray-400 text-xs mt-2">${s.desc}</p></a>`).join('')}</div>`; }
+        function renderPricing() { return `<div class="grid md:grid-cols-3 gap-6">${pricingPlans.map(p => `<div class="card p-6 text-center ${p.popular ? 'border-2 border-gold' : ''}"><h3 class="text-2xl font-bold text-gold">${p.name}</h3><p class="text-3xl font-bold text-white mt-3">${p.price === 0 ? 'Ücretsiz' : formatMoney(p.price)+'/ay'}</p><ul class="mt-4 space-y-2">${p.features.map(f => `<li class="text-gray-300 text-sm"><i class="fas fa-check text-gold mr-2"></i>${f}</li>`).join('')}</ul><a href="https://wa.me/905418660202?text=${p.whatsapp}%20satın%20almak%20istiyorum." target="_blank" class="mt-6 w-full btn-gold py-2 rounded-lg inline-block">Satın Al</a></div>`).join('')}</div>`; }
+        
+        function navigateTo(p) { currentPage = p; renderApp(); }
+        
+        function renderFooter() {
+            return `<footer class="mt-12 border-t border-[#1e2556] pt-8 pb-6 text-center text-gray-400 text-sm"><div class="grid md:grid-cols-4 gap-6 mb-6 text-left"><div><h3 class="text-gold font-bold">FinTech</h3><p>Finansal Ekosistem Platformu</p></div><div><h3 class="text-gold font-bold">İletişim</h3><p><i class="fab fa-whatsapp text-gold mr-1"></i> 0541 866 0202</p><p><i class="fas fa-phone text-gold mr-1"></i> 0541 866 0202</p><p><i class="fas fa-envelope text-gold mr-1"></i> orhanboyraz0216@gmail.com</p></div><div><h3 class="text-gold font-bold">Adres</h3><p>Agora Çarşısı No: Z/31<br>Nilüfer / BURSA</p></div><div><h3 class="text-gold font-bold">Web</h3><p><a href="https://anadolunetwork.tr" target="_blank" class="hover:text-gold">anadolunetwork.tr</a></p><p>Kurucu: Orhan BOYRAZ</p></div></div><div class="pt-4 border-t border-[#1e2556]">© 2025 FinTech - Tüm hakları saklıdır.</div></footer>`;
+        }
+        
+        function renderApp() {
+            if (!currentUser) { document.getElementById('root').innerHTML = renderAuth(); document.getElementById('loginForm')?.addEventListener('submit', (e) => { e.preventDefault(); if(handleLogin(document.getElementById('loginEmail').value, document.getElementById('loginPassword').value)) renderApp(); else alert('Hatalı giriş'); }); return; }
+            let main = `<div class="flex min-h-screen"><div>${renderSidebar()}</div><main class="flex-1 ml-72 p-8"><div class="max-w-7xl mx-auto animate-fade-in"><div class="text-center mb-6"><p class="text-gold text-sm tracking-wider">🤖 YAPAY ZEKA DESTEKLİ FİNANSAL EKOSİSTEM</p></div>${currentPage === 'dashboard' ? renderDashboard() : currentPage === 'investments' ? renderInvestments() : currentPage === 'fire' ? renderFire() : currentPage === 'education' ? renderEducation() : currentPage === 'skillcourses' ? renderSkillCourses() : currentPage === 'marketplace' ? renderMarketplace() : currentPage === 'advisory' ? renderAdvisory() : renderPricing()}${renderFooter()}</div></main></div>`;
+            document.getElementById('root').innerHTML = main;
+        }
+        
+        let saved = localStorage.getItem('fintech_user');
+        if (saved) try { currentUser = JSON.parse(saved); } catch(e) {}
+        renderApp();
+    </script>
+</body>
+</html>
